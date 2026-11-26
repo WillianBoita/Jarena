@@ -43,11 +43,14 @@ public class AgenteDecepticons extends Agente
 	private boolean soldadoBorda;
   private boolean recebendoEnergia = false;
   private boolean recebeuSinalEnergia = false;
+  private boolean recebeuSinalInimigo = false;
   private boolean recebeuEnergiaEmAlgumMomento = false;
   private boolean emPosicao = false;
   private boolean fugindo = false;
   private int xEnergia = -1;
   private int yEnergia = -1;
+  private int xInimigo = -1;
+  private int yInimigo = -1;
   private int contadorCombate = 0;
   private int contadorCombateAux = 0;
   private int turnosDesdeConferencia = 0;
@@ -96,6 +99,7 @@ public class AgenteDecepticons extends Agente
       }
 
       recebeuSinalEnergia = false;
+      recebeuSinalInimigo = false;
       recebendoEnergia = false;
       turnosDesdeConferencia++;
       contadorConferencia++;
@@ -155,9 +159,11 @@ public class AgenteDecepticons extends Agente
       if (!recebendoEnergia) {
         if (xEnergia != -1 && yEnergia != -1) {
           moverPara(xEnergia, yEnergia);
+        } else if(xInimigo != -1 && yInimigo != -1) {
+          moverPara(xInimigo, yInimigo);
         }
 				
-        if ((!comandante && !comandanteCentral) && !recebendoEnergia && !recebeuSinalEnergia) {
+        if ((!comandante && !comandanteCentral) && !recebendoEnergia && !recebeuSinalEnergia && !recebeuSinalInimigo) {
 					
 					if(!podeMoverPara(getDirecao())) {
 						setDirecao(geraDirecaoAleatoria());
@@ -205,6 +211,7 @@ public class AgenteDecepticons extends Agente
 		}
  
     recebeuSinalEnergia = false;
+    recebeuSinalInimigo = false;
     recebendoEnergia = false;
     turnosDesdeConferencia++;
     contadorConferencia++;
@@ -266,6 +273,9 @@ public class AgenteDecepticons extends Agente
   
   public void ganhouCombate() {
     contadorCombate = 0;
+    xInimigo = -1;
+    yInimigo = -1;
+    recebeuSinalInimigo = false;
     // Invocado se estamos batalhando e nosso inimigo morreu.
   }
   
@@ -286,6 +296,18 @@ public class AgenteDecepticons extends Agente
       }
     }
 
+    if (msg.contains("[INIMIGO]")) {
+      String[] posicao = msg.split(":")[1].split(",");
+      int x = Integer.parseInt(posicao[0].trim());
+      int y = Integer.parseInt(posicao[1].trim());
+      int distancia = calcularDistancia(x, y);
+      if (distancia <= 20) {
+        xInimigo = x;
+        yInimigo = y;
+        recebeuSinalInimigo = true;
+      }
+    }
+
     if (msg.contains("[ID]")) {
       agenteIds.addAll(Arrays.asList(msg.split("-")[1]));
     }
@@ -303,15 +325,28 @@ public class AgenteDecepticons extends Agente
   private void moverPara(int x, int y) {
     int diferencaX = x - getX();
     int diferencaY = y - getY();
- 
-    if (Math.abs(diferencaX) <= 5 && Math.abs(diferencaY) <= 5) {
-			xEnergia = -1;
-			yEnergia = -1;
-			setDirecao(NENHUMA_DIRECAO);
-			para();
-			posicionou = true;
-			return;
+
+    if (xEnergia != -1 && yEnergia != -1) {
+      if (Math.abs(diferencaX) <= 5 && Math.abs(diferencaY) <= 5) {
+        xEnergia = -1;
+        yEnergia = -1;
+        setDirecao(NENHUMA_DIRECAO);
+        para();
+        posicionou = true;
+        return;
+      }
     }
+
+    if (xInimigo != -1 && yInimigo != -1) {
+      if (Math.abs(diferencaX) == 0 && Math.abs(diferencaY) == 0) {
+        xInimigo = -1;
+        yInimigo = -1;
+        setDirecao(NENHUMA_DIRECAO);
+        para();
+        return;
+      }
+    }
+ 
  
     boolean priorizarDirecaoX = agenteId % 2 == 0;
  
