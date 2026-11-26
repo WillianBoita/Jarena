@@ -27,11 +27,11 @@ public class AgenteDecepticons extends Agente
 
   // quando divide um agente, ele cria um comandante novo. Enviar mensagens aos companheiros para validar se é um comandante.
 
-	private int LIMITE_LARGURA_DIREITA = (int)(Constants.LARGURA_TELA * 0.95) - 45;
-	private int LIMITE_LARGURA_ESQUERDA = 27;
-	private int LIMITE_ALTURA_CIMA = 50;
-	private int LIMITE_ALTURA_BAIXO = (int)(Constants.ALTURA_TELA * 0.95) - 22;
-
+	private final int LIMITE_LARGURA_DIREITA = (int)(Constants.LARGURA_TELA * 0.95) - 45;
+	private final int LIMITE_LARGURA_ESQUERDA = 27;
+	private final int LIMITE_ALTURA_CIMA = 50;
+	private final int LIMITE_ALTURA_BAIXO = (int)(Constants.ALTURA_TELA * 0.95) - 22;
+  
 	private int agenteId;
   private ArrayList<String> agenteIds = new ArrayList<>(getId());
 	private boolean posicionou = false;
@@ -39,6 +39,7 @@ public class AgenteDecepticons extends Agente
   private boolean sinalizado = false;
 
   private boolean comandante;
+  private boolean comandanteCentral;
 	private boolean soldadoBorda;
   private boolean recebendoEnergia = false;
   private boolean recebeuSinalEnergia = false;
@@ -75,6 +76,13 @@ public class AgenteDecepticons extends Agente
   
   public void pensa() {
 
+    if (comandanteCentral) {
+      System.out.println(getId() + " comandante central posição x: " + getX() + ", y:" + getY());
+    }
+    if (comandante) {
+      System.out.println(getId() + " comandante posição x: " + getX() + ", y:" + getY());
+    }
+
     if (!sinalizouId) {
       enviaMensagem("[ID] -" + getId());
       sinalizouId = true;
@@ -84,9 +92,11 @@ public class AgenteDecepticons extends Agente
       int indice = agenteIds.indexOf(String.valueOf(getId()));
 
       if (indice == 0) {
-          comandante = true;
-      } else if (indice > 0 && indice < 5) {
-          soldadoBorda = true;
+        comandante = true;
+      } else if(indice == 1) {
+        comandanteCentral = true;
+      } else if (indice > 1 && indice < 6) {
+        soldadoBorda = true;
       }
       
       sinalizado = true;
@@ -97,7 +107,17 @@ public class AgenteDecepticons extends Agente
         para();
       }
 
-      if (fugindo && comandante) {
+      if (comandanteCentral) {
+        if (estaNoMeio()) {
+          para();
+        } else if (!recebendoEnergia) {
+          moverPara((LIMITE_LARGURA_ESQUERDA + LIMITE_LARGURA_DIREITA) / 2, (LIMITE_ALTURA_BAIXO + LIMITE_ALTURA_CIMA) / 2);
+        } else {
+          para();
+        }
+      }
+
+      if (fugindo && (comandante || comandanteCentral)) {
         if (Math.random() > 0.5) {
           moverPara(getX(), getY() + Constants.ENTIDADE_VELOCIDADE);
         } else {
@@ -110,7 +130,7 @@ public class AgenteDecepticons extends Agente
           moverPara(xEnergia, yEnergia);
         }
 				
-        if (!comandante && !recebendoEnergia && !recebeuSinalEnergia) {
+        if ((!comandante && !comandanteCentral) && !recebendoEnergia && !recebeuSinalEnergia) {
 					
 					if(!podeMoverPara(getDirecao())) {
 						setDirecao(geraDirecaoAleatoria());
@@ -168,12 +188,9 @@ public class AgenteDecepticons extends Agente
     setDirecao(NENHUMA_DIRECAO);
     recebendoEnergia = true;
     emPosicao = false;
-    if (!comandante) {
+    if (!comandante && !comandanteCentral) {
       enviaMensagem(getId() + " [ENERGIA] posição: " + getX() + "," + getY());
     }
-		if (!comandante && podeDividir() && getEnergia() > 800) {
-			divide();
-		}
   }
   
   public void tomouDano(int energiaRestanteInimigo) {
@@ -182,12 +199,12 @@ public class AgenteDecepticons extends Agente
     
     if (posicionou) {
       contadorCombate++;
-      if(comandante && contadorCombate > 1) {
+      if((comandante || comandanteCentral) && contadorCombate > 1) {
         contadorCombate = 0;
         fugindo = true;
       }
    
-      if (!comandante) {
+      if (!comandante && !comandanteCentral) {
         para();
         setDirecao(NENHUMA_DIRECAO);
         if (podeDividir() && contadorCombate > 1) {
@@ -199,8 +216,10 @@ public class AgenteDecepticons extends Agente
     }
 
  
-    if (getEnergia() <= (Constants.ENTIDADE_COMBATE_DANO * 2)
-      + (getDirecao() == Agente.NENHUMA_DIRECAO ? Constants.ENTIDADE_ENERGIA_GASTO_VIVER : (Constants.ENTIDADE_ENERGIA_GASTO_ANDAR + Constants.ENTIDADE_ENERGIA_GASTO_VIVER))) {
+    if ((getEnergia() <= (Constants.ENTIDADE_COMBATE_DANO * 2)
+      + (getDirecao() == Agente.NENHUMA_DIRECAO ? Constants.ENTIDADE_ENERGIA_GASTO_VIVER : (Constants.ENTIDADE_ENERGIA_GASTO_ANDAR + Constants.ENTIDADE_ENERGIA_GASTO_VIVER)))
+      && (!comandante || !comandanteCentral)  
+    ) {
       morre();
     }
   }
@@ -215,7 +234,7 @@ public class AgenteDecepticons extends Agente
       String[] posicao = msg.split(":")[1].split(",");
       int x = Integer.parseInt(posicao[0].trim());
       int y = Integer.parseInt(posicao[1].trim());
-      if (comandante && calcularDistancia(x, y) <= 7) {
+      if ((comandante || comandanteCentral) && calcularDistancia(x, y) <= 4) {
         xEnergia = x;
         yEnergia = y;
         recebeuSinalEnergia = true;

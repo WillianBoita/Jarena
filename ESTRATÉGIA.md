@@ -13,6 +13,16 @@ O **Comandante** é responsável por garantir um ponto seguro.
 Caso seja atacado por 2 turnos seguidos, ele irá começar uma fuga e tentar fugir.
 Caso seja alertado de um cogumelo próximo, irá até o local.
 
+## ComandanteCentral
+
+O **ComandanteCentral** é responsável por garantir um ponto seguro no centro do mapa.
+
+É o único agente que não vai se dividir, e nem procurar cogumelos, seu objetivo é sobreviver o máximo possível.
+Ao começar, ele irá em direção ao centro do mapa.
+
+Caso seja atacado por 2 turnos seguidos, ele irá começar uma fuga e tentar fugir.
+Caso seja alertado de um cogumelo próximo, irá até o local.
+
 ## Soldados
 
 Sua função é ocupar os espaços laterais da área, e servir como "scout". Caso encontre cogumelos, irá alertar o restante de sua posição.
@@ -21,7 +31,7 @@ Sempre que receberem uma mensagem, irão apoiar os parceiros a não ser que este
 
 Caso os *Soldados* sejam atacados por 2 turnos, eles irão se dividir.
 
-5 irão patrulhar os cantos da borda, para aumentar o espaço coberto.
+Alguns irão patrulhar os cantos da borda, para aumentar o espaço coberto.
 
 ## Dividir para conquistar
 
@@ -32,4 +42,4 @@ Como a maioria dos agentes inimigos apenas mede a vida do adversário, vamos apr
 
 Foi notado nos testes que quando uma unidade morre, os inimigos recebem pontos de energia, e queremos evitar isso.
 Utilizamos um cálculo envolvendo o dano da unidade inimiga, e um buffer a mais para mandar a unidade se matar e impedir que o inimigo ganhe pontos.
-Isso apenas se aplica se tem mais de uma unidade em campo.
+Isso apenas se aplica se o agente for um soldado.
