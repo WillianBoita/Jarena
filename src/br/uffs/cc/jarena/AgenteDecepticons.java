@@ -33,7 +33,7 @@ public class AgenteDecepticons extends Agente
 	private final int LIMITE_ALTURA_BAIXO = (int)(Constants.ALTURA_TELA * 0.95) - 22;
   
 	private int agenteId;
-  private ArrayList<String> agenteIds = new ArrayList<>(getId());
+  private ArrayList<String> agenteIds = new ArrayList<>();
 	private boolean posicionou = false;
   private boolean sinalizouId = false;
   private boolean sinalizado = false;
@@ -43,11 +43,15 @@ public class AgenteDecepticons extends Agente
 	private boolean soldadoBorda;
   private boolean recebendoEnergia = false;
   private boolean recebeuSinalEnergia = false;
+  private boolean recebeuEnergiaEmAlgumMomento = false;
   private boolean emPosicao = false;
   private boolean fugindo = false;
   private int xEnergia = -1;
   private int yEnergia = -1;
   private int contadorCombate = 0;
+  private int contadorCombateAux = 0;
+  private int turnosDesdeConferencia = 0;
+  private int contadorConferencia = 0;
  
   public AgenteDecepticons(Integer x, Integer y, Integer energia) {
     super(x, y, energia);
@@ -75,12 +79,33 @@ public class AgenteDecepticons extends Agente
   }
   
   public void pensa() {
-
-    if (comandanteCentral) {
-      System.out.println(getId() + " comandante central posição x: " + getX() + ", y:" + getY());
+    if (contadorConferencia > 10) {
+      enviaMensagem("[CONFERENCIA] - Enviando mensagem aos aliados!");
+      contadorConferencia = 0;
     }
-    if (comandante) {
-      System.out.println(getId() + " comandante posição x: " + getX() + ", y:" + getY());
+
+    if (turnosDesdeConferencia > 20) {
+      if (fugindo) {
+        if (Math.random() > 0.5) {
+          moverPara(getX(), getY() + Constants.ENTIDADE_VELOCIDADE);
+        } else {
+          moverPara(getX() + Constants.ENTIDADE_VELOCIDADE, getY());
+        }
+      } else {
+        para();
+      }
+
+      recebeuSinalEnergia = false;
+      recebendoEnergia = false;
+      turnosDesdeConferencia++;
+      contadorConferencia++;
+      if (contadorCombateAux == contadorCombate) {
+        fugindo = false;
+        contadorCombate = 0;
+      }
+
+      contadorCombateAux = contadorCombate;
+      return;
     }
 
     if (!sinalizouId) {
@@ -90,12 +115,13 @@ public class AgenteDecepticons extends Agente
 
     if (sinalizouId && !sinalizado) {
       int indice = agenteIds.indexOf(String.valueOf(getId()));
+      agenteId = indice;
 
-      if (indice == 0) {
+      if (agenteId == 0 && getId() < 20) {
         comandante = true;
-      } else if(indice == 1) {
+      } else if(agenteId == 1) {
         comandanteCentral = true;
-      } else if (indice > 1 && indice < 6) {
+      } else if (agenteId > 1 && agenteId < 6) {
         soldadoBorda = true;
       }
       
@@ -103,12 +129,13 @@ public class AgenteDecepticons extends Agente
     }
  
     if(posicionou) {
-      if (contadorCombate <= 1 && comandante && !fugindo) {
+      if (contadorCombate <= 3 && comandante && !fugindo) {
+        setDirecao(NENHUMA_DIRECAO);
         para();
       }
 
       if (comandanteCentral) {
-        if (estaNoMeio()) {
+        if (estaNoMeio() || recebeuEnergiaEmAlgumMomento) {
           para();
         } else if (!recebendoEnergia) {
           moverPara((LIMITE_LARGURA_ESQUERDA + LIMITE_LARGURA_DIREITA) / 2, (LIMITE_ALTURA_BAIXO + LIMITE_ALTURA_CIMA) / 2);
@@ -119,9 +146,9 @@ public class AgenteDecepticons extends Agente
 
       if (fugindo && (comandante || comandanteCentral)) {
         if (Math.random() > 0.5) {
-          moverPara(getX(), getY() + Constants.ENTIDADE_VELOCIDADE);
+          moverPara(getX(), getY() + Constants.ENTIDADE_VELOCIDADE + 1);
         } else {
-          moverPara(getX() + Constants.ENTIDADE_VELOCIDADE, getY());
+          moverPara(getX() + Constants.ENTIDADE_VELOCIDADE + 1, getY());
         }
       }
   
@@ -179,7 +206,15 @@ public class AgenteDecepticons extends Agente
  
     recebeuSinalEnergia = false;
     recebendoEnergia = false;
-    fugindo = false;
+    turnosDesdeConferencia++;
+    contadorConferencia++;
+
+    if (contadorCombateAux == contadorCombate) {
+      fugindo = false;
+      contadorCombate = 0;
+    }
+
+    contadorCombateAux = contadorCombate;
   }
   
   public void recebeuEnergia() {
@@ -191,6 +226,10 @@ public class AgenteDecepticons extends Agente
     if (!comandante && !comandanteCentral) {
       enviaMensagem(getId() + " [ENERGIA] posição: " + getX() + "," + getY());
     }
+
+    if (comandanteCentral) {
+      recebeuEnergiaEmAlgumMomento = true;
+    }
   }
   
   public void tomouDano(int energiaRestanteInimigo) {
@@ -199,26 +238,27 @@ public class AgenteDecepticons extends Agente
     
     if (posicionou) {
       contadorCombate++;
-      if((comandante || comandanteCentral) && contadorCombate > 1) {
-        contadorCombate = 0;
+      if((comandante || comandanteCentral) && contadorCombate > 3) {
         fugindo = true;
+        System.out.println("Comandante sob ataque! " + getEnergia());
+        xEnergia = -1;
+        yEnergia = -1;
       }
    
       if (!comandante && !comandanteCentral) {
         para();
         setDirecao(NENHUMA_DIRECAO);
-        if (podeDividir() && contadorCombate > 1) {
+        if (podeDividir() && contadorCombate > 3) {
           divide();
         }
+        enviaMensagem(getId() + " [INIMIGO] posição: " + getX() + "," + getY());
       }
-   
-      enviaMensagem(getId() + " [INIMIGO] posição: " + getX() + "," + getY());
     }
 
  
     if ((getEnergia() <= (Constants.ENTIDADE_COMBATE_DANO * 2)
       + (getDirecao() == Agente.NENHUMA_DIRECAO ? Constants.ENTIDADE_ENERGIA_GASTO_VIVER : (Constants.ENTIDADE_ENERGIA_GASTO_ANDAR + Constants.ENTIDADE_ENERGIA_GASTO_VIVER)))
-      && (!comandante || !comandanteCentral)  
+      && (!comandante && !comandanteCentral)  
     ) {
       morre();
     }
@@ -234,11 +274,12 @@ public class AgenteDecepticons extends Agente
       String[] posicao = msg.split(":")[1].split(",");
       int x = Integer.parseInt(posicao[0].trim());
       int y = Integer.parseInt(posicao[1].trim());
-      if ((comandante || comandanteCentral) && calcularDistancia(x, y) <= 4) {
+      int distancia = calcularDistancia(x, y);
+      if (distancia <= 20) {
         xEnergia = x;
         yEnergia = y;
         recebeuSinalEnergia = true;
-      } else {
+      } else if (!comandante && !comandanteCentral) {
         xEnergia = x;
         yEnergia = y;
         recebeuSinalEnergia = true;
@@ -247,6 +288,10 @@ public class AgenteDecepticons extends Agente
 
     if (msg.contains("[ID]")) {
       agenteIds.addAll(Arrays.asList(msg.split("-")[1]));
+    }
+
+    if (msg.contains("[CONFERENCIA]")) {
+      turnosDesdeConferencia = 0;
     }
   }
   
@@ -291,7 +336,9 @@ public class AgenteDecepticons extends Agente
     int x = Math.abs(getX() - xDestino);
     int y = Math.abs(getY() - yDestino);
 
-    return (int)Math.sqrt(x*x + y*y);
+    int distancia = x + y;
+
+    return (int) Math.ceil(distancia / ((double) Constants.ENTIDADE_VELOCIDADE));
   }
  
   private boolean estaNoMeio() {
