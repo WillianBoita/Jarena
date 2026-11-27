@@ -141,18 +141,20 @@ public class AgenteDecepticons extends Agente
         para();
       }
 
-      if(soldadoDiagonal && !recebendoEnergia) {
-        if (getX() == LIMITE_LARGURA_ESQUERDA && getY() == LIMITE_ALTURA_CIMA) {
+      if (soldadoDiagonal && !recebendoEnergia) {
+        int diferencaCima = getY() - LIMITE_ALTURA_CIMA;
+        int diferencaBaixo = getY() - LIMITE_ALTURA_BAIXO;
+        int diferencaEsq = getX() - LIMITE_LARGURA_ESQUERDA;
+        int diferencaDir = getX() - LIMITE_LARGURA_DIREITA;
+
+        if (Math.abs(diferencaEsq) <= 5 && Math.abs(diferencaCima) <= 5) {
           moverPara(LIMITE_LARGURA_DIREITA, LIMITE_ALTURA_BAIXO);
-        } else if (getX() == LIMITE_LARGURA_ESQUERDA && getY() == LIMITE_ALTURA_BAIXO) {
+        } else if (Math.abs(diferencaEsq) <= 5 && Math.abs(diferencaBaixo) <= 5) {
           moverPara(LIMITE_LARGURA_DIREITA, LIMITE_ALTURA_CIMA);
-        } else if (getX() == LIMITE_LARGURA_DIREITA && getY() == LIMITE_ALTURA_CIMA) {
+        } else if (Math.abs(diferencaDir) <= 5 && Math.abs(diferencaCima) <= 5) {
           moverPara(LIMITE_LARGURA_ESQUERDA, LIMITE_ALTURA_BAIXO);
-        } else if (getX() == LIMITE_LARGURA_DIREITA && getY() == LIMITE_ALTURA_BAIXO) {
+        } else if (Math.abs(diferencaDir) <= 5 && Math.abs(diferencaBaixo) <= 5) {
           moverPara(LIMITE_LARGURA_ESQUERDA, LIMITE_ALTURA_CIMA);
-        } else {
-          para();
-          System.out.println("Diagonal parado");
         }
       }
 
@@ -380,29 +382,21 @@ public class AgenteDecepticons extends Agente
       direcao = diferencaY > 0 ? BAIXO : CIMA;
     }
 
-    if(soldadoDiagonal) {
-      int direcaoNova;
-
-      switch(direcao) {
-        case DIREITA:
-          direcaoNova = diferencaY > 0 ? BAIXO : CIMA;
-          setDirecao(direcaoNova);
-          break;
-        case ESQUERDA:
-          direcaoNova = diferencaY > 0 ? BAIXO : CIMA;
-          setDirecao(direcaoNova);
-          break;
-        case BAIXO:
-          direcaoNova = diferencaX > 0 ? DIREITA : ESQUERDA;
-          setDirecao(direcaoNova);
-          break;
-        case CIMA:
-          direcaoNova = diferencaX > 0 ? DIREITA : ESQUERDA;
-          setDirecao(direcaoNova);
-          break;
-        default:
-          setDirecao(direcao);
-          break;
+    if (soldadoDiagonal) {
+      if (Math.abs(diferencaX) > 5) {
+        direcao = diferencaX > 0 ? DIREITA : ESQUERDA;
+      } else {
+        direcao = diferencaY > 0 ? BAIXO : CIMA;
+      }
+    } else {
+      if (Math.abs(diferencaX) <= 5) {
+        direcao = diferencaY > 0 ? BAIXO : CIMA;
+      } else if (Math.abs(diferencaY) <= 5) {
+        direcao = diferencaX > 0 ? DIREITA : ESQUERDA;
+      } else if (priorizarDirecaoX) {
+        direcao = diferencaX > 0 ? DIREITA : ESQUERDA;
+      } else {
+        direcao = diferencaY > 0 ? BAIXO : CIMA;
       }
     }
  
