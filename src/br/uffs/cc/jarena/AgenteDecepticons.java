@@ -41,6 +41,7 @@ public class AgenteDecepticons extends Agente
   private boolean comandante;
   private boolean comandanteCentral;
 	private boolean soldadoBorda;
+  private boolean soldadoDiagonal;
   private boolean recebendoEnergia = false;
   private boolean recebeuSinalEnergia = false;
   private boolean recebeuSinalInimigo = false;
@@ -127,6 +128,8 @@ public class AgenteDecepticons extends Agente
         comandanteCentral = true;
       } else if (agenteId > 1 && agenteId < 6) {
         soldadoBorda = true;
+      } else if (agenteId > 6 && agenteId < 10) {
+        soldadoDiagonal = true;
       }
       
       sinalizado = true;
@@ -136,6 +139,21 @@ public class AgenteDecepticons extends Agente
       if (contadorCombate <= 3 && comandante && !fugindo) {
         setDirecao(NENHUMA_DIRECAO);
         para();
+      }
+
+      if(soldadoDiagonal && !recebendoEnergia) {
+        if (getX() == LIMITE_LARGURA_ESQUERDA && getY() == LIMITE_ALTURA_CIMA) {
+          moverPara(LIMITE_LARGURA_DIREITA, LIMITE_ALTURA_BAIXO);
+        } else if (getX() == LIMITE_LARGURA_ESQUERDA && getY() == LIMITE_ALTURA_BAIXO) {
+          moverPara(LIMITE_LARGURA_DIREITA, LIMITE_ALTURA_CIMA);
+        } else if (getX() == LIMITE_LARGURA_DIREITA && getY() == LIMITE_ALTURA_CIMA) {
+          moverPara(LIMITE_LARGURA_ESQUERDA, LIMITE_ALTURA_BAIXO);
+        } else if (getX() == LIMITE_LARGURA_DIREITA && getY() == LIMITE_ALTURA_BAIXO) {
+          moverPara(LIMITE_LARGURA_ESQUERDA, LIMITE_ALTURA_CIMA);
+        } else {
+          para();
+          System.out.println("Diagonal parado");
+        }
       }
 
       if (comandanteCentral) {
@@ -169,7 +187,7 @@ public class AgenteDecepticons extends Agente
 						setDirecao(geraDirecaoAleatoria());
 					}
 
-          if (!estaNoMeio() && !emPosicao && !soldadoBorda) {
+          if (!estaNoMeio() && !emPosicao && !soldadoBorda && !soldadoDiagonal) {
 						moverPara((LIMITE_LARGURA_ESQUERDA + LIMITE_LARGURA_DIREITA) / 2, (LIMITE_ALTURA_BAIXO + LIMITE_ALTURA_CIMA) / 2);
 					} else if (getDirecao() == NENHUMA_DIRECAO) {
             setDirecao(geraDirecaoAleatoria());
@@ -360,6 +378,32 @@ public class AgenteDecepticons extends Agente
       direcao = diferencaX > 0 ? DIREITA : ESQUERDA;
     } else {
       direcao = diferencaY > 0 ? BAIXO : CIMA;
+    }
+
+    if(soldadoDiagonal) {
+      int direcaoNova;
+
+      switch(direcao) {
+        case DIREITA:
+          direcaoNova = diferencaY > 0 ? BAIXO : CIMA;
+          setDirecao(direcaoNova);
+          break;
+        case ESQUERDA:
+          direcaoNova = diferencaY > 0 ? BAIXO : CIMA;
+          setDirecao(direcaoNova);
+          break;
+        case BAIXO:
+          direcaoNova = diferencaX > 0 ? DIREITA : ESQUERDA;
+          setDirecao(direcaoNova);
+          break;
+        case CIMA:
+          direcaoNova = diferencaX > 0 ? DIREITA : ESQUERDA;
+          setDirecao(direcaoNova);
+          break;
+        default:
+          setDirecao(direcao);
+          break;
+      }
     }
  
     if (podeMoverPara(direcao)) {
